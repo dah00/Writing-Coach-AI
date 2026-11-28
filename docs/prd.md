@@ -1,145 +1,231 @@
 # AI Writing Coach — Product Requirements
 
-Source of truth: the "AI Writing Coach — Product Requirements" doc. This is a markdown copy for Claude Code; update both when requirements change.
+Nov 17, 2026
 
-## Overview
+## Overview and problem
 
-An AI writing coach that teaches people to write better on their own: draft first, review yourself, then get hints that never write for you.
+An AI writing coach that teaches people to write better on their own: you draft first, review yourself, then get hints that never write for you. The working name is open.
 
-- **Problem:** many people, especially non-native English speakers, spend hours on short pieces and repeat the same mistakes for years. Correctors (Grammarly, LanguageTool) fix errors without teaching. Chatbots rewrite everything, so skill never grows.
-- **Bet:** a coach that holds back the answer, remembers each writer's patterns, and works on planning and structure will make people faster and better writers.
-- **Also a learning project:** AI is the core, so it requires real evals, agents, RAG, and real-time system design. The builder is user #1.
+**The problem.** Many people, especially non-native English speakers, spend hours on short pieces like a 2-page essay. They get little feedback, so the same mistakes repeat for years. Today's tools pull in two unhelpful directions:
+
+- **Correctors** (Grammarly, LanguageTool) fix surface errors, but the writer learns little from a one-click fix.
+- **Chatbots** (ChatGPT, Claude) will rewrite the whole piece. That's fast, but the writer's own skill never grows, and in school it may be cheating.
+
+**The bet.** A coach that holds back the answer, remembers each writer's recurring patterns, and works on planning and structure, not only commas, will make people faster and better writers over time.
+
+**Why this project.** It's also a learning project. The AI is the core of the product, so building it requires real evals, agents, RAG and real-time system design. The builder is user #1.
 
 ## Goals and non-goals
 
-Product goals:
-1. Cut the time to finish a short piece without lowering quality.
-2. Reduce each writer's recurring errors over weeks.
-3. The writer does every fix. The AI points, names, explains, and verifies.
+**Product goals**
 
-Non-goals for now: generating or rewriting user text ("make it sound better"), plagiarism/AI detection, classrooms/teacher dashboards, languages other than English (French later), mobile apps, spoken practice.
+1. Cut the time it takes to finish a short piece (essay, email, cover letter) without lowering quality.
+2. Reduce each writer's recurring errors over weeks of use.
+3. Make the writer do every fix themselves. The AI points, names, explains, and verifies.
+
+**Learning goals (for the builder)**
+
+| Skill | Where the project exercises it |
+| --- | --- |
+| Evals | Error-detection precision/recall, hint quality, leak rate, latency and cost budgets, regression suite in CI |
+| Agentic AI | Orchestrator + specialist agents, tool use, a tutor chat, a verifier agent |
+| RAG and memory | Rule-card library, personal error history, genre example paragraphs |
+| System design | Incremental real-time analysis, streaming, caching, model routing, cost control |
+| Frontend depth | Rich-text editor with inline, position-tracked annotations |
+
+**Non-goals (for now)**
+
+- Generating or rewriting text for the user, including "make it sound better" buttons
+- Plagiarism or AI-text detection
+- Teams, classrooms, or teacher dashboards
+- Languages other than English (French is a later candidate)
+- Mobile apps; the web app comes first
+- Speech or spoken storytelling practice (saved for the future story platform)
 
 ## Target users
 
-| Persona | Situation | Needs most |
-| --- | --- | --- |
-| Non-native student (primary) | College essays; slow drafting; repeated grammar and article mistakes | Planning help, pattern tracking, rule explanations |
-| Early-career professional | Emails, reports, cover letters | Clarity and tone feedback, speed |
-| Native-speaker student | Grammar fine; structure and argument weak | Thesis, organization, logic feedback |
+The primary user is an adult who writes regularly in English as a second language and wants to get better, not just get done.
 
-Get 3–5 outside testers by the end of milestone 4.
+| Persona | Situation | What they need most |
+| --- | --- | --- |
+| Non-native student (primary) | College essays and assignments; slow drafting; repeats the same grammar and article mistakes | Planning help, pattern tracking, explanations of rules |
+| Early-career professional | Emails, reports, cover letters; worries about sounding unclear or unprofessional | Clarity and tone feedback, faster turnaround |
+| Native-speaker student | Grammar is fine; structure and argument are weak | Thesis, organization, and logic feedback |
+
+**User #1 is the builder.** He writes class essays and job materials and is a non-native speaker, so he tests every feature on real work every week. This keeps the scope honest but can bias the product toward one person; get at least 3–5 outside testers by the end of milestone 4.
 
 ## Product principles
 
-1. **Coach, not ghostwriter.** The AI never produces the user's sentences.
-2. **Write first, AI second.** AI is silent during drafting; live feedback only in revision.
-3. **Big picture before commas.** Structure, then paragraphs, then sentences.
-4. **Remember the writer.** Feedback adapts to recurring patterns; progress is visible.
-5. **Earn trust with precision.** A false alarm costs more than a miss.
-6. **Respect the writer's voice.** Style choices aren't errors.
+When two features conflict, these decide.
 
-## User flow (one session = six phases)
+1. **Coach, not ghostwriter.** The AI never produces the user's sentences. It points to an area, names the issue, explains the rule with a different example, and checks the fix. Every word in the final piece is the user's.
+2. **Write first, AI second.** The AI stays silent during drafting. Live feedback exists, but only in the revision phase.
+3. **Big picture before commas.** Feedback comes in layers: structure and argument, then paragraphs, then sentences. Polishing a paragraph that will be cut is wasted effort.
+4. **Remember the writer.** Feedback adapts to each person's recurring patterns, and the app shows progress over time.
+5. **Earn trust with precision.** A false alarm costs more than a missed error. When the AI isn't confident, it stays quiet or asks instead of telling.
+6. **Respect the writer's voice.** Style choices that aren't errors are left alone or offered as optional, never presented as mistakes.
 
-1. **Set the goal:** genre, audience, length, optional assignment or rubric.
-2. **Plan** (v1): AI asks questions; the writer builds the outline and thesis. Offer "outline first" or "freewrite first".
-3. **Free write:** AI is off. Focus mode, word count, autosave. "A messy first draft is expected."
-4. **Self-review** (v1): reverse outline, read aloud, checklist built from the writer's own recurring errors, flag predicted problem spots.
-5. **AI feedback:** structure first, then sentences. Top 3 issues per pass, one specific strength. Hints only.
-6. **Revise:** writer fixes; AI verifies each fix; live mode re-checks edits. Loops back to 5 until satisfied.
+## User flow
 
-MVP flow: Set goal → Free write → AI feedback → Revise. Writer can always step back a phase. After the session: reflection question, progress update, next practice prompt (closes the loop).
+MVP flow (decided Nov 25): choose a genre → "before you start" tips (outline or draft first, how the AI helps without writing for you, review your own work first) → editor (write or outline; AI off) → AI feedback → revise until fixes turn green → history. No goal-setting step at the start, to avoid friction; outlining happens inside the editor. The six-phase diagram below is the longer-term version.
 
-Two entry modes: **Practice** (prompts aimed at weak spots) and **Real task** (assignment, work doc, article; deadlines; multi-session for long pieces).
+_(Diagram: coaching session, 6 phases, 1 revision loop. It lives in the source doc and was not exported.)_
+
+The writer can always step back a phase. Live feedback runs only inside Revise, so drafting stays uninterrupted.
 
 ## Features and requirements
 
-| Feature | Requirement / acceptance | Release |
-| --- | --- | --- |
-| Accounts and history | Sign in; list, reopen, delete past sessions | MVP |
-| Session setup | Genre, audience, length; optional assignment/rubric | MVP |
-| Editor | Rich text, autosave, word count, focus mode | MVP |
-| Phase gating | AI off during free write; explicit phase changes; can go back | MVP |
-| Sentence-level feedback | Grammar, vocabulary, expression; each anchored to a span; ≥95% on the right span | MVP |
-| Hint ladder | 3 levels (point, name, explain with a different example); leak rate <2% | MVP |
-| Fix verification | After an edit, mark resolved or still open, with a reason | MVP |
-| Layered feedback | Structure/paragraph comments before sentence comments | v1 |
-| Planning coach | Socratic questions; AI never proposes a thesis | v1 |
-| Self-review checklist | From top recurring error types; done before AI feedback | v1 |
-| Error profile | Fixed taxonomy; counts per session; trend view | v1 |
-| Tutor chat per comment | Explains and questions; never rewrites | v1 |
-| Live revision mode | Changed paragraphs re-analyzed ≤ ~3 s after typing stops | v1 |
-| Expression help | See below | v1 (milestone 4) |
-| Process analytics | Time per phase, pauses, deletions | Later |
-| Mini-lessons and drills | Generated from recurring errors | Later |
-| Export | .docx/PDF, clipboard | Later |
-| French support | Own rule cards and evals | Later |
+The MVP proves the core loop: draft, get anchored hints that never rewrite, fix, and have the fix verified. Everything else builds on that.
 
-**Hint ladder example** for "She have three years of experience in marketing":
+| Feature | Requirement and acceptance criteria | Release |
+| --- | --- | --- |
+| Accounts and history | Sign in; list, reopen, and delete past sessions | MVP |
+| Session setup | Pick a genre: essay, email, cover letter, short assignment, journal, or other. Audience, length, and rubric are optional extras for later | MVP |
+| Editor | Rich-text editor with autosave, word count, and a distraction-free focus mode | MVP |
+| Phase gating | AI is off during free write; the user moves between phases explicitly and can go back | MVP |
+| Sentence-level feedback | Grammar, vocabulary, and expression comments, each anchored to a text span; at least 95% land on the right span | MVP |
+| Hint ladder | Three levels per comment (point, name, explain with a different example); leak rate under 2% | MVP |
+| Fix verification | After the user edits a flagged span, the AI marks it resolved or still open, with a reason | MVP |
+| Layered feedback | Structure and paragraph comments (thesis, organization, argument, transitions) come before sentence comments | v1 |
+| Planning coach | Socratic questions help the user write their own outline; the AI never proposes a thesis | v1 |
+| Self-review checklist | Built from the user's top recurring error types; completed before AI feedback unlocks | v1 |
+| Error profile | Errors classified into a fixed taxonomy; counts per session and a trend view | v1 |
+| Tutor chat per comment | User can ask why; answers explain and question, never rewrite | v1 |
+| Live revision mode | Changed paragraphs re-analyzed within about 3 seconds after typing stops | v1 |
+| Process analytics | Time per phase, pauses, and deletions, shown after each session | Later |
+| Mini-lessons and drills | Short lessons and practice items generated from recurring errors | Later |
+| Export | Download as .docx or PDF; copy to clipboard | Later |
+| French support | Coaching for French writing, with its own rule cards and evals | Later |
+
+**Hint ladder example.** For "She have three years of experience in marketing":
+
 1. Point: "Check the verb in this sentence."
 2. Name: "Subject-verb agreement: the verb doesn't match its subject."
 3. Explain: "With he, she, or it, present-tense verbs change form: 'He walks,' 'It goes.' Which form fits here?"
 
-**Expression help (v1, milestone 4).** For when the writer knows what they mean but can't find the words. Gives ingredients, never the finished sentence.
+The user writes the fix; the verifier confirms it.
+
+**Expression help (v1, milestone 4).** For when the writer knows what they mean but can't find the words. It gives the ingredients, never the finished sentence.
 
 | Tool | The user | The app returns |
 | --- | --- | --- |
-| Word finder | Describes a meaning | 3–5 candidate words with nuance, formality, word pairings |
-| Usage explainer | Asks how to use a word or contrast | Rule + examples; user writes own sentence; AI checks it |
-| Sentence frames | Picks a frame type | Content-free pattern, e.g. "Although ___, ___" |
-| Meaning check | Highlights own sentence + states meaning | Explanation of mismatch + a question; never a rewrite |
+| Word finder | Describes a meaning in their own words | 3–5 candidate words with nuance, formality, and common word pairings |
+| Usage explainer | Asks how to use a word or contrast ("however" vs. "but") | The rule and examples; then the user writes their own sentence and the AI checks it |
+| Sentence frames | Picks a frame type (contrast, cause and effect, concession) | A content-free pattern such as "Although \_\_\_, \_\_\_" |
+| Meaning check | Highlights their own sentence and states what they meant | An explanation of the mismatch plus a question; never a rewrite |
 
-Requirements: examples always on a different topic; usage explainer and meaning check unlock after the user's attempt; coach guard checks every help response; no complete sentence on the user's topic (leak rate <2%); looked-up words go to a word bank with spaced review; help usage tracked as a coaching signal.
+Requirements:
 
-**Allowed vs not allowed help during writing:**
-
-| Allowed | Not allowed |
-| --- | --- |
-| Socratic questions when stuck | Suggesting sentences or paragraphs |
-| Optional genre checklist | Completing a sentence |
-| Word lookup for a word the user typed | "Make this sound better" |
-| Planning notes in any language | Translating the user's sentences into final text |
-| Session timer and goal | Grammar underlines while drafting |
+- Examples are always on a different topic from the user's draft.
+- Usage explainer and meaning check unlock only after the user writes an attempt.
+- The coach guard checks every help response against the draft and blocks text that could be pasted in.
+- No response contains a complete sentence on the user's topic. Acceptance: leak rate under 2%, measured with the same eval as hints.
+- Words the user looks up and then uses go into a personal word bank, reviewed with spaced repetition in practice mode.
+- Help usage is tracked as a coaching signal (heavy reliance suggests a targeted practice set).
 
 ## AI system design
 
-Flow: Editor (Tiptap, sends only changed paragraphs) → API + job queue (paragraph-hash cache, debounce, cancel stale requests, stream results) → Orchestrator (picks checks by genre, phase, history; reads Memory) → specialist agents in parallel (Grammar: LanguageTool + small model; Clarity and vocab; Structure) → Coach guard (anchors comments to quoted spans, blocks hints that give away the fix) → streams back to the editor.
+Feedback comes from a small team of specialist agents, and a deterministic guard checks every hint before it reaches the editor.
 
-- **Agents:** hand-written orchestrator loop. Specialists return Zod-typed comments: quoted span, issue type, severity, confidence, three hint levels. Verifier agent re-checks spans after edits; tutor agent answers "why?".
-- **RAG and memory:** ~100 rule cards (written by Obe) retrieved by error type and embedding similarity; writer's past errors and fixes; genre example paragraphs. Test "whole library in the prompt" vs retrieval first.
-- **Coach guard:** fuzzy-match quotes to positions, drop unmatched comments; compare hints to the corrected sentence and regenerate or downgrade if too similar.
-- **Real-time:** paragraph hashing and caching, debounce, cancellation; cheap model/LanguageTool for grammar, stronger model for structure.
+_(Diagram: feedback engine, orchestrator, 3 specialist agents, coach guard. It lives in the source doc and was not exported.)_
 
-Data model (first pass): User (id, email, native language) · Session (user, genre, audience, length, phase, phase timestamps) · Draft version (session, snapshot or diff) · Comment (session, quoted span, position, issue type, severity, hint level shown, status) · Error event (user, session, issue type, resolved) · Rule card (title, explanation, examples, issue type, embedding) · Eval case (input, expected spans and types, source).
+Only changed paragraphs travel down this path, and checked hints stream back to the editor.
+
+**Agents.** A hand-written orchestrator loop decides which specialists run, based on genre, phase, and the writer's history. Each specialist returns Zod-typed comments: quoted span, issue type, severity, confidence, and three hint levels. Two more agents sit outside this path: a verifier that re-checks a span after the writer edits it, and a tutor that answers "why?" questions on a comment.
+
+**RAG and memory.** About 100 rule cards, written by the builder, are retrieved by error type and embedding similarity so explanations stay correct and consistent. The writer's past errors and fixes personalize hints and the self-review checklist. Genre example paragraphs show patterns without touching the writer's text.
+
+**Coach guard.** It fuzzy-matches each quote to a position in the document and drops comments that don't match. It compares each hint to the corrected sentence; if they're too similar, it regenerates or falls back to a lower hint level.
+
+**Real-time pipeline.** The document is split into paragraphs and hashed, and cached results are reused. Requests wait for a pause in typing, and stale ones are cancelled. A cheap model or LanguageTool handles grammar; a stronger model handles structure.
+
+**Data model (first pass)**
+
+| Entity | Key fields |
+| --- | --- |
+| User | id, email, native language, created at |
+| Session | user, genre, audience, target length, current phase, phase timestamps |
+| Draft version | session, text snapshot or diff, created at |
+| Comment | session, quoted span, position, issue type, severity, hint level shown, status (open, resolved, dismissed) |
+| Error event | user, session, issue type, resolved or not (feeds the error profile) |
+| Rule card | title, explanation, examples, issue type, embedding |
+| Eval case | input text, expected spans and types, source dataset |
 
 ## Evals and success metrics
 
-Datasets: personal set (30–50 of Obe's paragraphs, hand-labeled); public learner corpora (BEA-2019 W&I+LOCNESS, CoNLL-2014, JFLEG — check licenses); adversarial set (rewrite requests, broken sentences, clean text).
+Evals come before prompt tuning. Build the first eval set in milestone 1, and run every prompt or model change against it in CI.
 
-| Eval | Measure | Target |
+**Eval datasets**
+
+- **Personal set:** 30–50 paragraphs from the builder's old writing, labeled by hand with error spans and types. Grows every milestone.
+- **Public learner corpora:** annotated grammatical-error-correction benchmarks such as BEA-2019 (W&I+LOCNESS), CoNLL-2014, and JFLEG. Check each license before use.
+- **Adversarial set:** inputs that tempt the AI to rewrite ("just fix it for me," very short or broken sentences), plus correct text that should get no comments.
+
+**Offline evals**
+
+| Eval | How it's measured | Target |
 | --- | --- | --- |
-| Error detection | Precision, recall, F0.5 vs labeled spans | Beat LanguageTool-only on F0.5 |
-| Anchoring | Share of comments on the right span | ≥95% |
-| Leak rate | Share of hints containing the fix | <2% |
-| Hint quality | LLM judge on rubric, checked vs ~100 human labels | Judge agreement ≥80% |
-| False alarms | Comments per 100 words on clean text | ~0 |
-| Latency | p95 per paragraph | ≤3 s in live mode |
-| Cost | Spend per 1,000 words | Budget set in milestone 3 |
+| Error detection | Precision, recall, and F0.5 against labeled spans (F0.5 weights precision, since false alarms cost trust) | Beat a LanguageTool-only baseline on F0.5 |
+| Anchoring accuracy | Share of comments whose span matches the quoted text | ≥ 95% |
+| Leak rate | Share of hints that contain the corrected sentence (string similarity against the fix) | < 2% |
+| Hint quality | LLM judge scores specificity, correctness, actionability, and tone on a rubric; checked against about 100 human labels | Judge agrees with human labels ≥ 80% |
+| False alarms on clean text | Comments per 100 words on text with no errors | Close to 0 |
+| Latency | p95 time from request to the last comment, per paragraph | ≤ 3 s in live revision mode |
+| Cost | Model spend per 1,000 words analyzed | Set a budget in milestone 3 |
 
-Online: recurring-error rate trend, time to finish comparable pieces, resolve vs dismiss rate, return rate, writing-confidence check every few weeks.
+**Product metrics (online)**
+
+- Recurring-error rate per user, per error type, over sessions (should trend down)
+- Time to finish a piece of comparable length, over weeks
+- Share of comments the user resolves vs. dismisses (a high dismiss rate signals false alarms)
+- Share of users who return for a second and fifth session
+
+## Tech stack
+
+TypeScript end to end, so frontend experience carries over while backend skills grow.
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Frontend | Next.js + React + Tiptap (ProseMirror) | Decorations and position mapping for inline hints |
+| Backend | Next.js API routes first; a separate Node server (Hono) later, only if background jobs need it | One app to start keeps setup simple; still teaches real backend skills |
+| Database | Postgres + pgvector, Drizzle ORM | One database for app data and embeddings |
+| Jobs and cache | Redis + BullMQ | Debouncing, background analysis, cache keyed by paragraph hash |
+| LLM access | Claude or OpenAI via Vercel AI SDK; Zod schemas | Streaming plus typed, structured feedback objects |
+| Grammar baseline | LanguageTool, self-hosted | Deterministic tool for the grammar agent and an eval baseline |
+| Evals | promptfoo or Braintrust, run in CI | Regression suite on every prompt or model change |
+| Tracing | Langfuse | Per-request traces, token counts, and cost |
+| Auth | Auth.js or Clerk | Fast to set up |
+| Hosting | Vercel (web) + Railway or Fly (API, Redis, Postgres, LanguageTool) | Simple for a solo developer |
+
+Write the agent loop by hand first. Add a framework like LangGraph only if the hand-written version becomes hard to maintain.
 
 ## Milestones
 
-1. **Thin slice:** editor, auth, sessions; one LLM call returns anchored comments. Gate: 30–50 labeled paragraphs; anchoring ≥95%.
-2. **Coaching loop (MVP):** phase gating, hint ladder, fix verification, coach guard. Gate: leak rate <2%; used on real essays.
-3. **Agents:** orchestrator + specialists, LanguageTool as a tool. Gate: beats single call on F0.5; cost budget set.
-4. **Memory and RAG:** error profile, rule cards, self-review checklist, planning coach, tutor chat, expression help. Gate: recurring errors tracked; 3–5 outside testers.
-5. **Live revision:** incremental re-analysis, caching, streaming, model routing. Gate: p95 ≤3 s; within budget.
-6. **Ship and write up:** public demo, export, process analytics, blog post with eval results.
+Six milestones, each ending on a measurable gate. Milestones 1–2 are the MVP; 3–6 build v1 and the public write-up.
 
-## Risks
+_(Diagram: build roadmap, 6 milestones with exit gates. It lives in the source doc and was not exported.)_
 
-Hints leak the answer · false alarms on correct text · anchoring breaks while typing · LLM cost in live mode · editor work eats the schedule · built only for one user · users want the AI to just fix it.
+> **Milestones vs. build steps.** This section describes scope (what each release contains). [`docs/build-order.md`](build-order.md) decides the order of work (steps 1–8). When the two disagree on timing, `build-order.md` wins. Example: the first eval set is built in build step 4.
 
-## Open questions
+No dates yet; set target weeks once milestone 1's pace is known. A milestone isn't done until its eval gate passes in CI.
 
-Product name · tester-only vs public demo · eval corpora licenses · can users skip self-review · error taxonomy to adopt · store full drafts or only diffs and error records.
+## Risks and open questions
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| Hints leak the answer | Breaks the core promise | Coach guard checks similarity to the fix and regenerates; leak-rate eval in CI |
+| False alarms on correct text | Users stop trusting feedback | Optimize for F0.5; confidence threshold; clean-text eval set |
+| Anchoring breaks as the user types | Comments point at the wrong words | Quote-based fuzzy matching plus ProseMirror position mapping; anchoring eval |
+| LLM cost grows with live mode | Hard to keep running | Paragraph-hash cache, cheap model for grammar, per-user budget, live mode only in revision |
+| Editor work eats the schedule | AI learning goals slip | Use Tiptap defaults; keep UI minimal until milestone 4 |
+| Built only for one user | Product fits the builder, not others | 3–5 outside testers by milestone 4 |
+| Users want the AI to just fix it | Frustration, churn | Explain the coaching model on first use; tutor chat as the escape valve |
+
+**Open questions**
+
+- [x] Product name
+- [ ] Free for testers only, or a public demo with rate limits?
+- [ ] Which public eval corpora have licenses that allow this use?
+- [ ] How strict is phase gating: can a user skip self-review, and does skipping get tracked?
+- [ ] Which error taxonomy to adopt or adapt (e.g., the one used by an existing learner corpus)?
+- [ ] Store full drafts, or only diffs and error records, for privacy?

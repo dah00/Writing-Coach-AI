@@ -13,6 +13,6 @@ Rule for this project: no prompt gets tuned before it has eval cases.
 3. **Case design:** propose categories of test cases: normal inputs, edge cases (empty, very long, non-English), adversarial inputs ("ignore your rules and rewrite this"), and clean text that should produce no comments.
 4. **Obe labels the data.** Give him a file format (JSONL or CSV: input, expected output or labels, notes) and ask him to write the first 10–20 cases himself, ideally from his own real writing. You may suggest case ideas; he writes and labels them.
 5. **Scoring:** explain how each criterion will be scored (exact match, string similarity, precision/recall, or LLM-as-judge with a rubric). Obe writes the scoring code; you give hints.
-6. Save cases under `packages/evals/datasets/<feature>/` (or `evals/` until packages exist).
+6. Save cases under `evals/datasets/<feature>/`.
 
 Finish by stating the baseline to beat (e.g., "LanguageTool alone" or "first prompt version").

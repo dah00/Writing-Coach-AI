@@ -1,6 +1,6 @@
 # 001 — Monorepo with npm workspaces
 
-Date: 2026-11-23 · Status: accepted
+Date: 2026-11-23 · Status: replaced by 002
 
 ## Context
 The app needs a frontend (Next.js) and a separate API (Hono). Both must agree on request/response shapes. We want one repo, little tooling, and code that is easy to understand while learning.

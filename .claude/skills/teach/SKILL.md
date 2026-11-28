@@ -6,7 +6,7 @@ argument-hint: <concept>
 
 Teach the concept: $ARGUMENTS
 
-Obe is a frontend engineer learning backend and AI engineering by building the AI Writing Coach. Check `docs/learning-log.md` first so you don't re-teach what he knows, and `docs/learning-plan.md` to see which phase this belongs to.
+Obe is a frontend engineer learning backend and AI engineering by building the AI Writing Coach. Check `docs/learning-log.md` first so you don't re-teach what he knows, and `docs/build-order.md` to see which step this belongs to.
 
 Structure your answer:
 
