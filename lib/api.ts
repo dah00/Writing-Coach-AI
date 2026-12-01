@@ -29,3 +29,11 @@ export async function createSession(genre: Genre, title?: string): Promise<Sessi
   mockSessions.push(session);
   return session;
 }
+
+// TODO(human): replace mock with a real API call
+// Returns null when the session doesn't exist (an expected case, not an error).
+// Throws only when something goes wrong (later: network or server errors).
+export async function getSession(id: string): Promise<Session | null> {
+  await delay();
+  return mockSessions.find((session) => session.id === id) ?? null;
+}
