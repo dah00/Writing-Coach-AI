@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSession } from "@/lib/api";
 import { useDevState } from "@/lib/dev-state";
+import { getSkipStartTips } from "@/lib/preferences";
 import type { Genre } from "@/lib/types";
-import { GENRE_INFO, GENRES } from "./genres";
+import { GENRE_INFO, GENRES } from "@/lib/genres";
 
 const ERROR_MESSAGE = "Couldn't create the session. Pick a type to try again.";
 
@@ -26,8 +27,8 @@ export function NewSessionForm() {
     try {
       const session = await createSession(genre, title.trim() || undefined);
       // Stay "busy" while the next page loads, so the user can't click twice.
-      // Page 2 (tips) is not built yet, so this route shows a 404 for now.
-      router.push(`/sessions/${session.id}/start`);
+      // Skip the tips page if the user chose "Don't show this again" there.
+      router.push(getSkipStartTips() ? `/sessions/${session.id}` : `/sessions/${session.id}/start`);
     } catch {
       setError(ERROR_MESSAGE);
       setCreatingGenre(null);
