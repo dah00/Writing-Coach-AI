@@ -21,7 +21,7 @@ Claude Code creates `lib/types.ts` with `TODO(human)` placeholders for `Session`
 ### Page 1: New session (choose a genre)
 - Route: `/new`
 - Purpose: start writing in one click, no goal-setting.
-- Shows: six genre cards (essay, email, cover letter, short assignment, journal, other), each with a one-line description; optional title field.
+- Shows: six genre cards (essay, email, cover letter, writing assignment, journal, other), each with a one-line description; optional title field.
 - Actions: pick a genre → `createSession(genre, title?)` → go to page 2.
 - States: creating (button busy), error creating.
 
@@ -42,8 +42,8 @@ Claude Code creates `lib/types.ts` with `TODO(human)` placeholders for `Session`
 - States: "AI is reviewing…" (mock delay 2–3 s), no issues found, error.
 
 ### Page 3c: Editor, revise mode
-- Shows: the text, editable again; the comment list with statuses: open, edited (user changed those words), checking, resolved (green, with a short reason), still open (with a reason).
-- Actions: edit; "Check my fixes" → `verifyFixes()` (mock: some resolved, one still open); "Finish session" → history.
+- Shows: the text, editable again; the comment list with statuses: open, edited (user changed those words), checking, resolved (green, with a short reason), still open (with a reason), dismissed (the user disagrees; shown muted).
+- Actions: edit; "Dismiss" on a comment (user disagrees) → status dismissed; "Check my fixes" → `verifyFixes()` (mock: some resolved, one still open); "Finish session" → history.
 - Note: keeping highlights in place while text changes is a hard problem for later (step 7). For the prototype, match comments by their quoted words.
 
 ### Page 4: History (home)

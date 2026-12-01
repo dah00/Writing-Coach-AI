@@ -80,7 +80,7 @@ The MVP proves the core loop: draft, get anchored hints that never rewrite, fix,
 | Feature | Requirement and acceptance criteria | Release |
 | --- | --- | --- |
 | Accounts and history | Sign in; list, reopen, and delete past sessions | MVP |
-| Session setup | Pick a genre: essay, email, cover letter, short assignment, journal, or other. Audience, length, and rubric are optional extras for later | MVP |
+| Session setup | Pick a genre: essay, email, cover letter, writing assignment, journal, or other. Audience, length, and rubric are optional extras for later | MVP |
 | Editor | Rich-text editor with autosave, word count, and a distraction-free focus mode | MVP |
 | Phase gating | AI is off during free write; the user moves between phases explicitly and can go back | MVP |
 | Sentence-level feedback | Grammar, vocabulary, and expression comments, each anchored to a text span; at least 95% land on the right span | MVP |
@@ -146,7 +146,7 @@ Only changed paragraphs travel down this path, and checked hints stream back to 
 | User | id, email, native language, created at |
 | Session | user, genre, audience, target length, current phase, phase timestamps |
 | Draft version | session, text snapshot or diff, created at |
-| Comment | session, quoted span, position, issue type, severity, hint level shown, status (open, resolved, dismissed) |
+| Comment | session, quoted span, position, issue type, severity, hint level shown, status (open, edited, checking, resolved, still open, dismissed) |
 | Error event | user, session, issue type, resolved or not (feeds the error profile) |
 | Rule card | title, explanation, examples, issue type, embedding |
 | Eval case | input text, expected spans and types, source dataset |
