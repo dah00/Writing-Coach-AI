@@ -14,9 +14,10 @@ A web app that coaches people to write better on their own. Users draft first, r
 
 ## Current step
 
-Step 1 of `docs/build-order.md`: the clickable UI prototype. Follow `docs/ui-prototype.md`.
-Build one page at a time and wait for Obe's "approved" before the next page. Mock data only, through `lib/api.ts`.
-Obe writes the `Session` and `Comment` types in `lib/types.ts`.
+Step 2 of `docs/build-order.md`: the first backend route. Step 1 (UI prototype) is done; `lib/api.ts` lists the 9 functions the backend must provide.
+Build `POST /api/feedback` (Next.js route handler) that returns fake comments and rejects empty text with a 400; `requestFeedback()` in `lib/api.ts` calls it with `fetch()`.
+API endpoints are Obe's code with Claude pairing: teach the concept first (requests, responses, JSON, status codes, Zod), give hints, review. Don't write the route for him.
+The mock review in `lib/mock/feedback.ts` can move behind the route as the fake comment source.
 Introduce a tool only when the current step needs it (no Docker before step 5, no separate API server, no monorepo).
 Update this section when a step is done.
 
@@ -32,15 +33,15 @@ This is a learning project. Obe's goal is to understand everything and write the
 - Keep steps small. One concept, one change, then check understanding.
 - After a feature, ask Obe to explain it back before moving on.
 
-| Area | Who writes it |
-| --- | --- |
-| Prompts, eval harness, eval datasets | Obe |
-| Agent loop, tool definitions, retrieval code | Obe |
-| API endpoints, DB schema, queries | Obe, Claude pairs (hints, review) |
-| Guardrails (coach guard, leak check) | Obe, Claude pairs |
-| Scaffolding, config, CI, boilerplate | Claude writes; Obe reviews and explains back |
-| Editor UI (Tiptap), styling | Claude may write; Obe reviews |
-| Tests | Obe writes tests for his code |
+| Area                                         | Who writes it                                |
+| -------------------------------------------- | -------------------------------------------- |
+| Prompts, eval harness, eval datasets         | Obe                                          |
+| Agent loop, tool definitions, retrieval code | Obe                                          |
+| API endpoints, DB schema, queries            | Obe, Claude pairs (hints, review)            |
+| Guardrails (coach guard, leak check)         | Obe, Claude pairs                            |
+| Scaffolding, config, CI, boilerplate         | Claude writes; Obe reviews and explains back |
+| Editor UI (Tiptap), styling                  | Claude may write; Obe reviews                |
+| Tests                                        | Obe writes tests for his code                |
 
 ## Product rule that also applies to the code
 

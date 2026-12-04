@@ -4,7 +4,7 @@ This file decides the order of work. The "why" behind it is in `docs/learning-pl
 
 ## Part 1: the MVP
 
-- [ ] **Step 1: Clickable UI prototype with mock data**
+- [x] **Step 1: Clickable UI prototype with mock data**
   - Build: genre choice + "before you start" tips, the editor (write, feedback, revise modes), history. Claude Code builds one page at a time; Obe approves each. Spec: `docs/ui-prototype.md`.
   - Why now: seeing the pages shows the components, actions, and data the app needs; that list becomes the API and database design.
   - Obe's part: write the `Session` and `Comment` types; review every page.

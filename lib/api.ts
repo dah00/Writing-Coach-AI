@@ -1,4 +1,5 @@
-import type { Comment, Genre, Session } from "@/lib/types";
+import { countWords } from "@/lib/text";
+import type { Comment, Genre, Session, SessionStatus } from "@/lib/types";
 import { mockCheckFix, mockReview } from "@/lib/mock/feedback";
 import { mockSessions } from "@/lib/mock/sessions";
 
@@ -111,4 +112,50 @@ export async function finishSession(id: string): Promise<void> {
   if (!session) throw new Error(`Session ${id} not found`);
   session.status = "finished";
   session.updatedAt = new Date().toISOString();
+}
+
+// One row on the history page. A list returns summaries, not full sessions:
+// the page doesn't need every draft's full text and comments.
+export interface SessionSummary {
+  id: string;
+  title?: string;
+  preview: string; // the first words of the text, for sessions without a title
+  genre: Genre;
+  status: SessionStatus;
+  updatedAt: string;
+  wordCount: number;
+  openComments: number; // comments not resolved or dismissed
+}
+
+const PREVIEW_WORDS = 8;
+
+// TODO(human): replace mock with a real API call
+// All sessions, most recently edited first.
+export async function listSessions(): Promise<SessionSummary[]> {
+  await delay();
+  return mockSessions
+    .map((s): SessionSummary => {
+      const words = s.text.trim().split(/\s+/).filter(Boolean);
+      return {
+        id: s.id,
+        title: s.title,
+        preview: words.slice(0, PREVIEW_WORDS).join(" ") + (words.length > PREVIEW_WORDS ? "…" : ""),
+        genre: s.genre,
+        status: s.status,
+        updatedAt: s.updatedAt,
+        wordCount: countWords(s.text),
+        openComments: s.comments.filter((c) => c.status !== "resolved" && c.status !== "dismissed")
+          .length,
+      };
+    })
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+// TODO(human): replace mock with a real API call
+// Deletes a session and its comments. Throws if it doesn't exist.
+export async function deleteSession(id: string): Promise<void> {
+  await delay();
+  const index = mockSessions.findIndex((s) => s.id === id);
+  if (index === -1) throw new Error(`Session ${id} not found`);
+  mockSessions.splice(index, 1);
 }
