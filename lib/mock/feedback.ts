@@ -1,3 +1,4 @@
+import { findQuote } from "@/lib/highlight";
 import { countWords } from "@/lib/text";
 import type { Comment, CommentCategory, Session } from "@/lib/types";
 
@@ -10,6 +11,7 @@ interface Rule {
   category: CommentCategory;
   // Returns the exact words to quote from the text, or null when the rule doesn't apply.
   find: (text: string, sentences: string[]) => string | null;
+  fixed: string; // the reason shown when "Check my fixes" finds the problem gone
   hints: Comment["hints"];
 }
 
@@ -18,6 +20,7 @@ const RULES: Rule[] = [
     category: "grammar",
     find: (text) =>
       /(^|[^\p{L}\p{N}'’])(i\s+[\p{L}']+)/u.exec(text)?.[2] ?? null,
+    fixed: 'The pronoun "I" is now written correctly.',
     hints: {
       point:
         "Look at the small word at the start of this quote. How do you write it when it means yourself?",
@@ -29,6 +32,7 @@ const RULES: Rule[] = [
   {
     category: "grammar",
     find: (text) => /[.!?]\s+([a-z][\p{L}']*)/u.exec(text)?.[1] ?? null,
+    fixed: "Your sentences now start with a capital letter.",
     hints: {
       point: "Look at how this sentence begins.",
       name: "Capital letter at the start of a sentence.",
@@ -39,6 +43,7 @@ const RULES: Rule[] = [
   {
     category: "grammar",
     find: (text) => /\b([A-Za-z]+)\s+\1\b/i.exec(text)?.[0] ?? null,
+    fixed: "The repeated word is gone.",
     hints: {
       point: "Read these words slowly, one at a time.",
       name: "Repeated word.",
@@ -49,6 +54,8 @@ const RULES: Rule[] = [
   {
     category: "vocabulary",
     find: (text) => /\b(very|really)\s+[A-Za-z']+/i.exec(text)?.[0] ?? null,
+    fixed:
+      'No more "very" or "really" here. The word itself does the work now.',
     hints: {
       point: "Look at the first word in this quote. What does it add?",
       name: 'Weak intensifier ("very", "really").',
@@ -60,6 +67,7 @@ const RULES: Rule[] = [
     category: "vocabulary",
     find: (text) =>
       /\b(a lot of|a lot|things|thing|stuff|nice)\b/i.exec(text)?.[0] ?? null,
+    fixed: "This vague word is gone. Your meaning is more exact.",
     hints: {
       point: "Is this word as exact as it could be?",
       name: "Vague word.",
@@ -76,6 +84,8 @@ const RULES: Rule[] = [
       }
       return null;
     },
+    fixed:
+      'The sentence no longer hides its subject behind "There is / There are".',
     hints: {
       point: "Look at how this sentence opens.",
       name: '"There is / There are" opener.',
@@ -87,6 +97,7 @@ const RULES: Rule[] = [
     category: "expression",
     find: (_text, sentences) =>
       sentences.find((s) => countWords(s) >= 25) ?? null,
+    fixed: "No sentence is that long any more. Each idea has more room.",
     hints: {
       point: "Read this sentence aloud. Where do you need to take a breath?",
       name: "Long sentence with several ideas.",
@@ -104,8 +115,10 @@ export function mockReview(
   for (const rule of RULES) {
     const quote = rule.find(session.text, sentences);
     if (!quote) continue;
+    const id = crypto.randomUUID();
+    ruleByComment.set(id, rule);
     comments.push({
-      id: crypto.randomUUID(),
+      id,
       sessionId: session.id,
       quote,
       category: rule.category,
@@ -115,6 +128,40 @@ export function mockReview(
     });
   }
   return { strength: pickStrength(sentences), comments };
+}
+
+// Remembers which rule made each comment, so "Check my fixes" can run it again.
+// (A real AI would get the comment and the new text and judge the fix.)
+const ruleByComment = new Map<string, Rule>();
+
+// Fake "check my fix" for one comment against the new text.
+// Returns the comment's new status, reason, and quote.
+export function mockCheckFix(
+  comment: Comment,
+  text: string,
+): Pick<Comment, "status" | "reason" | "quote"> {
+  if (findQuote(text, comment.quote) !== -1) {
+    return {
+      status: "still open",
+      reason: "These words haven't changed yet.",
+      quote: comment.quote,
+    };
+  }
+  const rule = ruleByComment.get(comment.id);
+  const stillThere = rule?.find(text, splitSentences(text));
+  if (rule && stillThere) {
+    // Point the comment at the new words, so the editor can find them.
+    return {
+      status: "still open",
+      reason: `The words changed, but the same kind of problem is still there: "${stillThere}". Look at the hints again.`,
+      quote: stillThere,
+    };
+  }
+  return {
+    status: "resolved",
+    reason: rule?.fixed ?? "The problem is gone.",
+    quote: comment.quote,
+  };
 }
 
 function splitSentences(text: string): string[] {

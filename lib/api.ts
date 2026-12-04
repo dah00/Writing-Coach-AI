@@ -1,5 +1,5 @@
-import type { Genre, Session } from "@/lib/types";
-import { mockReview } from "@/lib/mock/feedback";
+import type { Comment, Genre, Session } from "@/lib/types";
+import { mockCheckFix, mockReview } from "@/lib/mock/feedback";
 import { mockSessions } from "@/lib/mock/sessions";
 
 // What one review returns: "What's working" plus the comments.
@@ -81,4 +81,34 @@ export async function requestFeedback(id: string): Promise<Feedback> {
   session.status = "reviewed";
   session.updatedAt = new Date().toISOString();
   return structuredClone(feedback);
+}
+
+const CHECK_DELAY_MS = 2000;
+
+// TODO(human): replace mock with a real API call (step 2), then real AI (step 3)
+// "Check my fixes": re-checks the given comments against the saved text.
+// Returns those comments with their new status ("resolved" or "still open"),
+// a short reason, and maybe a new quote. Throws if the session doesn't exist.
+export async function verifyFixes(id: string, commentIds: string[]): Promise<Comment[]> {
+  await delay(CHECK_DELAY_MS);
+  const session = mockSessions.find((s) => s.id === id);
+  if (!session) throw new Error(`Session ${id} not found`);
+  const checked: Comment[] = [];
+  for (const comment of session.comments) {
+    if (!commentIds.includes(comment.id)) continue;
+    Object.assign(comment, mockCheckFix(comment, session.text));
+    checked.push(comment);
+  }
+  session.updatedAt = new Date().toISOString();
+  return structuredClone(checked);
+}
+
+// TODO(human): replace mock with a real API call
+// "Finish session": marks the session as finished. Throws if it doesn't exist.
+export async function finishSession(id: string): Promise<void> {
+  await delay();
+  const session = mockSessions.find((s) => s.id === id);
+  if (!session) throw new Error(`Session ${id} not found`);
+  session.status = "finished";
+  session.updatedAt = new Date().toISOString();
 }

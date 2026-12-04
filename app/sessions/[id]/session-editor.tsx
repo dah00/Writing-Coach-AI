@@ -2,13 +2,15 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { requestFeedback } from "@/lib/api";
+import { useParams, useRouter } from "next/navigation";
+import { finishSession, requestFeedback, verifyFixes } from "@/lib/api";
+import { shownStatus } from "@/lib/comment-status";
 import { useDevState } from "@/lib/dev-state";
 import { GENRE_INFO } from "@/lib/genres";
-import type { HintLevel, Session, SessionMode } from "@/lib/types";
+import type { Comment, HintLevel, Session, SessionMode } from "@/lib/types";
 import { useSession, type SessionLoadState } from "@/lib/use-session";
 import { FeedbackMode, type FeedbackState } from "./feedback-mode";
+import { ReviseMode } from "./revise-mode";
 import {
   SessionLoadError,
   SessionLoading,
@@ -96,8 +98,11 @@ function Editor({
         }
       : { status: "reviewing" },
   );
+  const [actionError, setActionError] = useState<string | null>(null); // revise mode
+  const [finishing, setFinishing] = useState(false);
   const latestRequest = useRef(0);
   const autosave = useAutosave(session.id, text, title);
+  const router = useRouter();
 
   const forced = forcedFeedback(devState);
   const shownMode: SessionMode = forced ? "feedback" : mode;
@@ -142,26 +147,107 @@ function Editor({
     setMode("write");
   }
 
-  // Prototype only: revealed levels live in React state, not in the mock "database".
-  // Open question for step 2: should the server remember hintLevelShown?
+  // Changes the comments for which `pick` is true. Does nothing before feedback is ready.
+  function updateComments(
+    pick: (c: Comment) => boolean,
+    change: (c: Comment) => Comment,
+  ) {
+    setFeedback((current) =>
+      current.status !== "ready"
+        ? current
+        : {
+            ...current,
+            comments: current.comments.map((c) => (pick(c) ? change(c) : c)),
+          },
+    );
+  }
+
+  // Prototype only: revealed levels and dismissals live in React state, not in the mock "database".
+  // Open question for step 2: should the server remember hintLevelShown and dismissals?
   function handleRevealHint(commentId: string) {
-    setFeedback((current) => {
-      if (current.status !== "ready") return current;
-      return {
-        ...current,
-        comments: current.comments.map((c) =>
-          c.id === commentId && c.hintLevelShown < 3
-            ? // Safe cast: hintLevelShown < 3, so +1 is at most 3.
-              { ...c, hintLevelShown: (c.hintLevelShown + 1) as HintLevel }
-            : c,
-        ),
-      };
-    });
+    updateComments(
+      (c) => c.id === commentId && c.hintLevelShown < 3,
+      // Safe cast: hintLevelShown < 3, so +1 is at most 3.
+      (c) => ({ ...c, hintLevelShown: (c.hintLevelShown + 1) as HintLevel }),
+    );
+  }
+
+  function handleDismiss(commentId: string) {
+    updateComments(
+      (c) => c.id === commentId,
+      (c) => ({ ...c, status: "dismissed" }),
+    );
+  }
+
+  function handleRestore(commentId: string) {
+    // Back to "open"; shownStatus() turns it into "edited" if the words have changed.
+    updateComments(
+      (c) => c.id === commentId,
+      (c) => ({ ...c, status: "open" }),
+    );
+  }
+
+  async function handleCheckFixes() {
+    if (feedback.status !== "ready") return;
+    const ids = feedback.comments
+      .filter((c) => shownStatus(c, text) === "edited")
+      .map((c) => c.id);
+    if (ids.length === 0) return;
+    setActionError(null);
+
+    // The check reads the saved text, so save first and wait for it.
+    if (!(await autosave.saveNow())) {
+      setActionError("Couldn't save your text, so your fixes weren't checked.");
+      return;
+    }
+    updateComments(
+      (c) => ids.includes(c.id),
+      (c) => ({ ...c, status: "checking" }),
+    );
+    try {
+      const checked = new Map(
+        (await verifyFixes(session.id, ids)).map((c) => [c.id, c]),
+      );
+      updateComments(
+        (c) => checked.has(c.id),
+        (c) => {
+          const result = checked.get(c.id) ?? c;
+          return {
+            ...c,
+            status: result.status,
+            reason: result.reason,
+            quote: result.quote,
+          };
+        },
+      );
+    } catch {
+      // Back to "open"; shownStatus() shows them as "edited" again, ready for another try.
+      updateComments(
+        (c) => ids.includes(c.id),
+        (c) => ({ ...c, status: "open" }),
+      );
+      setActionError("Couldn't check your fixes. Try again in a moment.");
+    }
+  }
+
+  async function handleFinish() {
+    setActionError(null);
+    setFinishing(true);
+    try {
+      if (!(await autosave.saveNow())) throw new Error("save failed");
+      await finishSession(session.id);
+      router.push("/");
+    } catch {
+      setFinishing(false);
+      setActionError(
+        "Couldn't finish the session. Your text is still here; try again.",
+      );
+    }
   }
 
   return (
     <div
-      className={`mx-auto flex w-full flex-col gap-6 ${shownMode === "feedback" ? "" : "max-w-3xl"}`}
+      className={`mx-auto flex w-full flex-col gap-6 ${shownMode === "write" ? "max-w-3xl" : ""}`}
     >
       <nav className="flex justify-between text-sm">
         <Link href="/" className="underline underline-offset-4">
@@ -219,26 +305,23 @@ function Editor({
         />
       )}
       {shownMode === "revise" && (
-        <RevisePlaceholder onBack={() => setMode("feedback")} />
+        <ReviseMode
+          text={text}
+          comments={
+            shownFeedback.status === "ready" ? shownFeedback.comments : []
+          }
+          saveStatus={saveStatus}
+          error={actionError}
+          finishing={finishing}
+          onTextChange={handleTextChange}
+          onRetrySave={() => void autosave.saveNow()}
+          onRevealHint={handleRevealHint}
+          onDismiss={handleDismiss}
+          onRestore={handleRestore}
+          onCheckFixes={() => void handleCheckFixes()}
+          onFinish={() => void handleFinish()}
+        />
       )}
-    </div>
-  );
-}
-
-// Temporary until page 3c. Keeps the flow from dead-ending.
-function RevisePlaceholder({ onBack }: { onBack: () => void }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Revise mode is coming in page 3c.
-      </p>
-      <button
-        type="button"
-        onClick={onBack}
-        className="self-start rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
-      >
-        Back to feedback
-      </button>
     </div>
   );
 }

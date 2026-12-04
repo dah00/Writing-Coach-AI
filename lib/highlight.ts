@@ -21,7 +21,7 @@ export function splitByQuotes(
 ): Segment[] {
   const ranges = comments
     .map((c): Range | null => {
-      const start = findAtWordEdges(text, c.quote);
+      const start = findQuote(text, c.quote);
       return start === -1
         ? null
         : { start, end: start + c.quote.length, commentId: c.id };
@@ -45,8 +45,8 @@ export function splitByQuotes(
   return segments;
 }
 
-// Like indexOf, but skips matches inside a longer word ("i" inside "big").
-function findAtWordEdges(text: string, quote: string): number {
+// Like indexOf, but skips matches inside a longer word ("i" inside "big"). -1 when not found.
+export function findQuote(text: string, quote: string): number {
   if (quote === "") return -1;
   let from = 0;
   for (;;) {

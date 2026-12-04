@@ -16,15 +16,18 @@ export function useAutosave(sessionId: string, text: string, title: string) {
 
   // Saves the current text and title right now.
   // useCallback gives a new `save` only when sessionId, text, or title change.
-  const save = useCallback(async () => {
+  // Returns true when the save worked, so callers can wait for it (e.g. before "Check my fixes").
+  const save = useCallback(async (): Promise<boolean> => {
     setStatus("saving");
     try {
       await saveDraft(sessionId, text, title.trim() || undefined);
       // If the user typed again while we were saving, the status is "unsaved" now.
       // Keep it, so the newer text still gets saved.
       setStatus((current) => (current === "saving" ? "saved" : current));
+      return true;
     } catch {
       setStatus((current) => (current === "saving" ? "error" : current));
+      return false;
     }
   }, [sessionId, text, title]);
 

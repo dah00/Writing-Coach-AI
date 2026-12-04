@@ -54,7 +54,7 @@ Claude Code creates `lib/types.ts` with `TODO(human)` placeholders for `Session`
 
 ## Expected `lib/api.ts` functions
 
-`listSessions()`, `getSession(id)`, `createSession(genre, title?)`, `saveDraft(id, text, title?)`, `deleteSession(id)`, `requestFeedback(id)`, `verifyFixes(id)`. These become the backend's API routes in step 2 onward.
+`listSessions()`, `getSession(id)`, `createSession(genre, title?)`, `saveDraft(id, text, title?)`, `deleteSession(id)`, `requestFeedback(id)`, `verifyFixes(id, commentIds)`, `finishSession(id)` (the last two changed/added while building page 3c). These become the backend's API routes in step 2 onward.
 
 ## Done when
 
