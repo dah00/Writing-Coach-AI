@@ -1,5 +1,9 @@
 import type { Genre, Session } from "@/lib/types";
+import { mockReview } from "@/lib/mock/feedback";
 import { mockSessions } from "@/lib/mock/sessions";
+
+// What one review returns: "What's working" plus the comments.
+export type Feedback = Pick<Session, "strength" | "comments">;
 
 // The only door to data. Pages call these functions and never touch mock data.
 // In step 2 the inside of each function becomes a fetch() to an API route;
@@ -13,7 +17,10 @@ function delay(ms: number = MOCK_DELAY_MS): Promise<void> {
 }
 
 // TODO(human): replace mock with a real API call in step 2
-export async function createSession(genre: Genre, title?: string): Promise<Session> {
+export async function createSession(
+  genre: Genre,
+  title?: string,
+): Promise<Session> {
   await delay();
   const session: Session = {
     id: crypto.randomUUID(),
@@ -55,4 +62,23 @@ export async function saveDraft(
   session.title = title;
   session.updatedAt = new Date().toISOString();
   return { updatedAt: session.updatedAt };
+}
+
+const FEEDBACK_DELAY_MS = 2500; // the spec asks for 2–3 s, like a real AI call
+
+// TODO(human): replace mock with a real API call (step 2), then real AI (step 3)
+// Reviews the saved text. Returns one strength and hint-only comments.
+// Throws if the session doesn't exist.
+export async function requestFeedback(id: string): Promise<Feedback> {
+  await delay(FEEDBACK_DELAY_MS);
+  const session = mockSessions.find((s) => s.id === id);
+  if (!session) throw new Error(`Session ${id} not found`);
+  // The text is read after the wait: the editor saves the latest draft just before asking.
+  const feedback = mockReview(session);
+  session.strength = feedback.strength;
+  session.comments = feedback.comments;
+  session.mode = "feedback";
+  session.status = "reviewed";
+  session.updatedAt = new Date().toISOString();
+  return structuredClone(feedback);
 }

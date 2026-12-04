@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SessionPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-8">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-8">
       {/* Suspense is required because SessionEditor reads the URL (id and ?state=). */}
       <Suspense fallback={<SessionLoading />}>
         <SessionEditor />

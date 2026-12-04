@@ -8,7 +8,7 @@ export const mockSessions: Session[] = [
     id: "s-essay-1",
     title: "Why cities need more trees",
     genre: "essay",
-    text: "Cities are getting hotter every summer. Trees can help, because they give shade and cool the air.",
+    text: "Cities are getting very hot every summer. There are a lot of reasons for this. trees can help, because they give shade and cool the air.",
     mode: "write",
     status: "in progress",
     strength: null,
