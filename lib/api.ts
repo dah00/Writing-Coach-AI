@@ -27,7 +27,7 @@ export async function createSession(genre: Genre, title?: string): Promise<Sessi
     comments: [],
   };
   mockSessions.push(session);
-  return session;
+  return structuredClone(session);
 }
 
 // TODO(human): replace mock with a real API call
@@ -35,5 +35,24 @@ export async function createSession(genre: Genre, title?: string): Promise<Sessi
 // Throws only when something goes wrong (later: network or server errors).
 export async function getSession(id: string): Promise<Session | null> {
   await delay();
-  return mockSessions.find((session) => session.id === id) ?? null;
+  const session = mockSessions.find((s) => s.id === id);
+  // Return a copy, like a real network response. The page must not hold
+  // the same object that the mock "database" changes.
+  return session ? structuredClone(session) : null;
+}
+
+// TODO(human): replace mock with a real API call
+// Saves the draft text and title. Throws if the session doesn't exist.
+export async function saveDraft(
+  id: string,
+  text: string,
+  title?: string,
+): Promise<{ updatedAt: string }> {
+  await delay();
+  const session = mockSessions.find((s) => s.id === id);
+  if (!session) throw new Error(`Session ${id} not found`);
+  session.text = text;
+  session.title = title;
+  session.updatedAt = new Date().toISOString();
+  return { updatedAt: session.updatedAt };
 }

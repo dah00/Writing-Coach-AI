@@ -34,6 +34,11 @@ This file decides the order of work. The "why" behind it is in `docs/learning-pl
   - Why Docker here: easiest way to run Postgres on your Mac; one command starts and stops it.
   - Learn: Docker basics, tables and SQL, Drizzle, migrations.
   - Done when: refresh the page and the draft and comments are still there.
+  - Autosave edge cases to fix here (from the Page 3a review, `app/sessions/[id]/use-autosave.ts`):
+    - Leaving the page within 1 s of typing drops the change: flush the pending save on unmount, and handle `beforeunload`.
+    - An older save can finish after a newer one and show "Saved" (or overwrite newer text): number each save on the client; the server rejects stale writes (e.g. by `updatedAt`).
+    - Save errors are hidden in feedback mode: decide "feedback only after a successful save" or "show save status in every mode".
+    - Should `saveDraft` also save the current mode (write / feedback / revise)?
 
 - [ ] **Step 6: Sign-in**
   - Build: Auth.js or Clerk; each draft belongs to one user.

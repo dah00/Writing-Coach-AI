@@ -1,94 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { getSession } from "@/lib/api";
 import { useDevState } from "@/lib/dev-state";
 import { GENRE_INFO } from "@/lib/genres";
 import { setSkipStartTips } from "@/lib/preferences";
-import type { Session } from "@/lib/types";
-
-// One value describes the whole page state, so impossible mixes
-// (like "loading" and "error" at the same time) can't happen.
-type LoadState =
-  | { status: "loading" }
-  | { status: "not-found" }
-  | { status: "error" }
-  | { status: "ready"; session: Session };
+import { SELF_REVIEW_CHECKLIST } from "@/lib/self-review";
+import { useSession, type SessionLoadState } from "@/lib/use-session";
+import { SessionLoadError, SessionLoading, SessionNotFound } from "../session-states";
 
 export function StartTips() {
   const { id } = useParams<{ id: string }>();
   const devState = useDevState(["loading", "not-found", "error"] as const);
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0); // bump to retry after an error
+  const { load, retry } = useSession(id);
   const [skipTips, setSkipTips] = useState(false); // saved only when "Start writing" is clicked
 
-  useEffect(() => {
-    // Ignore the answer if the user left the page (or retried) before it arrived.
-    let ignore = false;
-    getSession(id)
-      .then((session) => {
-        if (!ignore)
-          setLoad(
-            session ? { status: "ready", session } : { status: "not-found" },
-          );
-      })
-      .catch(() => {
-        if (!ignore) setLoad({ status: "error" });
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [id, attempt]);
+  const state: SessionLoadState = devState ? { status: devState } : load;
 
-  function handleRetry() {
-    setLoad({ status: "loading" });
-    setAttempt((n) => n + 1);
-  }
-
-  const state: LoadState = devState ? { status: devState } : load;
-
-  if (state.status === "loading") {
-    return <p className="text-sm text-zinc-500">Loading your session…</p>;
-  }
-
-  if (state.status === "not-found") {
-    return (
-      <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Session not found
-        </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          This session doesn&apos;t exist. In this prototype, sessions reset
-          when you refresh the page.
-        </p>
-        <Link
-          href="/new"
-          className="self-start font-medium underline underline-offset-4"
-        >
-          Start a new session
-        </Link>
-      </div>
-    );
-  }
-
-  if (state.status === "error") {
-    return (
-      <div role="alert" className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Couldn&apos;t load your session
-        </h1>
-        <button
-          type="button"
-          onClick={handleRetry}
-          className="self-start rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (state.status === "loading") return <SessionLoading />;
+  if (state.status === "not-found") return <SessionNotFound />;
+  if (state.status === "error") return <SessionLoadError onRetry={retry} />;
 
   const { session } = state;
 
@@ -154,9 +86,9 @@ export function StartTips() {
           Before you ask the AI, check your own work
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>Read it aloud. Stop where it sounds wrong.</li>
-          <li>Check your main point. Can you say it in one sentence?</li>
-          <li>Check that each paragraph has one job.</li>
+          {SELF_REVIEW_CHECKLIST.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
         </ul>
       </section>
 
