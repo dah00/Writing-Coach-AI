@@ -10,11 +10,11 @@ This file decides the order of work. The "why" behind it is in `docs/learning-pl
   - Obe's part: write the `Session` and `Comment` types; review every page.
   - Done when: the whole flow clicks through with mock data (history → new → genre → tips → editor → feedback → fix turns green → history).
 
-- [ ] **Step 2: Your first backend route**
+- [x] **Step 2: Your first backend route**
   - Build: Next.js API route `POST /api/feedback`; `requestFeedback()` in `lib/api.ts` calls it instead of returning mock data; the route returns fake comments; reject empty text.
   - Why now: moves the "thinking" to the server, where the AI key can stay secret.
   - Learn: requests and responses, JSON, status codes (200, 400), Zod validation.
-  - Done when: empty text shows an error on the page; normal text shows comments.
+  - Done when: empty text can't be sent from the page (the button is disabled) and the API rejects it with a 400; normal text shows comments.
 
 - [ ] **Step 3: Real AI feedback**
   - Build: the route sends the text and your prompt to an AI model and returns real comments in the same shape.
@@ -57,6 +57,7 @@ This file decides the order of work. The "why" behind it is in `docs/learning-pl
   - Why now: the basic app works; now make it a coach, not a corrector.
   - Learn: guardrails, prompt injection, using an AI to grade hint quality.
   - Done when: under 2% of hints give away the answer; used on 3 real essays.
+  - Known limitation until this step: "Check my fixes" is still the mock (`mockCheckFix`, in the browser). Since step 2 the comments are created on the server, so the browser has no rule for them: a comment turns "resolved" whenever its quoted words change, even if the problem is still there. Replace it with a real check (a `POST /api/verify-fixes` route); then delete `ruleByComment` and the rule part of `mockCheckFix`.
 
 ## Part 2: after the MVP (planned in detail later)
 

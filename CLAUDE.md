@@ -14,10 +14,10 @@ A web app that coaches people to write better on their own. Users draft first, r
 
 ## Current step
 
-Step 2 of `docs/build-order.md`: the first backend route. Step 1 (UI prototype) is done; `lib/api.ts` lists the 9 functions the backend must provide.
-Build `POST /api/feedback` (Next.js route handler) that returns fake comments and rejects empty text with a 400; `requestFeedback()` in `lib/api.ts` calls it with `fetch()`.
-API endpoints are Obe's code with Claude pairing: teach the concept first (requests, responses, JSON, status codes, Zod), give hints, review. Don't write the route for him.
-The mock review in `lib/mock/feedback.ts` can move behind the route as the fake comment source.
+Step 3 of `docs/build-order.md`: real AI feedback. Step 2 is done: `POST /api/feedback` validates `{ sessionId, genre, text }` with Zod and returns mock comments; `requestFeedback()` in `lib/api.ts` calls it with `fetch()`.
+Change only where comments come from: the route sends the text and Obe's prompt to an AI model and returns comments in the same `Feedback` shape. Validate the AI's answer with Zod; a broken answer is an error, not a crash.
+Prompts and the AI call are Obe's code: teach first (API keys and `.env`, prompts, structured JSON output, tokens and cost), give hints, review. All LLM calls go through one logging wrapper (see Conventions).
+The other `lib/api.ts` functions still use the browser mocks; "Check my fixes" stays a mock until step 8.
 Introduce a tool only when the current step needs it (no Docker before step 5, no separate API server, no monorepo).
 Update this section when a step is done.
 

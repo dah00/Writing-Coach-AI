@@ -5,7 +5,7 @@ import type { Comment, CommentCategory, Session } from "@/lib/types";
 // Fake "AI review" for the prototype. Simple text rules find real spots in the
 // user's own text, so highlights land on real words. Hints point, name, and
 // explain; they never contain a corrected sentence (product rule).
-// Step 3 replaces this with a real AI call. Only lib/api.ts may import this file.
+// Step 3 replaces this with a real AI call.
 
 interface Rule {
   category: CommentCategory;
@@ -108,18 +108,18 @@ const RULES: Rule[] = [
 ];
 
 export function mockReview(
-  session: Session,
+  sessionId:string, text:string
 ): Pick<Session, "strength" | "comments"> {
-  const sentences = splitSentences(session.text);
+  const sentences = splitSentences(text);
   const comments: Comment[] = [];
   for (const rule of RULES) {
-    const quote = rule.find(session.text, sentences);
+    const quote = rule.find(text, sentences);
     if (!quote) continue;
-    const id = crypto.randomUUID();
-    ruleByComment.set(id, rule);
+    const commentId = crypto.randomUUID();
+    ruleByComment.set(commentId, rule);
     comments.push({
-      id,
-      sessionId: session.id,
+      id: commentId,
+      sessionId: sessionId,
       quote,
       category: rule.category,
       hints: { ...rule.hints },

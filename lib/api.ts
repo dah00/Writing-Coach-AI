@@ -1,6 +1,6 @@
 import { countWords } from "@/lib/text";
 import type { Comment, Genre, Session, SessionStatus } from "@/lib/types";
-import { mockCheckFix, mockReview } from "@/lib/mock/feedback";
+import { mockCheckFix } from "@/lib/mock/feedback";
 import { mockSessions } from "@/lib/mock/sessions";
 
 // What one review returns: "What's working" plus the comments.
@@ -65,17 +65,36 @@ export async function saveDraft(
   return { updatedAt: session.updatedAt };
 }
 
-const FEEDBACK_DELAY_MS = 2500; // the spec asks for 2–3 s, like a real AI call
-
-// TODO(human): replace mock with a real API call (step 2), then real AI (step 3)
 // Reviews the saved text. Returns one strength and hint-only comments.
-// Throws if the session doesn't exist.
+// Throws if the session doesn't exist, or if the server answers with an error.
+// Step 3 will change only the route; this function stays the same.
 export async function requestFeedback(id: string): Promise<Feedback> {
-  await delay(FEEDBACK_DELAY_MS);
   const session = mockSessions.find((s) => s.id === id);
   if (!session) throw new Error(`Session ${id} not found`);
-  // The text is read after the wait: the editor saves the latest draft just before asking.
-  const feedback = mockReview(session);
+
+  // Send only what the route needs. The server creates the comments itself.
+  const res = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sessionId: session.id,
+      genre: session.genre,
+      text: session.text,
+    }),
+  });
+
+  // fetch() doesn't throw on 400 or 500, so check the status ourselves.
+  // Every error from the route has the shape { error: string, issues?: [...] }.
+  if (!res.ok) {
+    const body: { error?: string } = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `Feedback failed (${res.status})`);
+  }
+
+  // Our own route built this with mockReview, so we trust its shape here.
+  // Step 3: the route validates the AI's answer with Zod before sending it.
+  const feedback = (await res.json()) as Feedback;
+
+  // Still the browser's mock "database" until step 5.
   session.strength = feedback.strength;
   session.comments = feedback.comments;
   session.mode = "feedback";

@@ -5,7 +5,7 @@ import type { Session } from "@/lib/types";
 // Only lib/api.ts may import this file. Pages never do.
 export const mockSessions: Session[] = [
   {
-    id: "s-essay-1",
+    id: "6f1c2a4e-8b3d-4f5a-9c7e-1d2b3a4c5e6f",
     title: "Why cities need more trees",
     genre: "essay",
     text: "Cities are getting very hot every summer. There are a lot of reasons for this. trees can help, because they give shade and cool the air.",
@@ -16,7 +16,7 @@ export const mockSessions: Session[] = [
     comments: [],
   },
   {
-    id: "s-email-1",
+    id: "a2d4f6b8-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
     genre: "email",
     text: "Hi Maria, I wanted to ask if we can move our meeting to Thursday.",
     mode: "write",

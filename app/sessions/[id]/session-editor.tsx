@@ -125,6 +125,10 @@ function Editor({
     const requestId = ++latestRequest.current;
     setFeedback({ status: "reviewing" });
     try {
+      // The review reads the saved text, so save first and wait for it.
+      // (Without this, the request can send the text from before the last edit.)
+      if (autosave.status === "unsaved" && !(await autosave.saveNow()))
+        throw new Error("save failed");
       const result = await requestFeedback(session.id);
       if (requestId === latestRequest.current)
         setFeedback({ status: "ready", ...result });
@@ -134,10 +138,7 @@ function Editor({
   }
 
   function handleRequestFeedback() {
-    // Don't wait for the autosave timer: save the latest text before asking.
-    // The mock review reads the text after its 2.5 s wait, so the save lands first.
-    // (Real ordering is a step 5 note in docs/build-order.md.)
-    if (autosave.status === "unsaved") void autosave.saveNow();
+    // fetchFeedback() saves the latest text first, without waiting for the autosave timer.
     setMode("feedback");
     void fetchFeedback();
   }

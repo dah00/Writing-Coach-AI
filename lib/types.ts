@@ -3,13 +3,16 @@
 // Later they describe the API responses (step 2), the AI's JSON output (step 3),
 // and the database tables (step 5). So choose names and fields with care.
 
-export type Genre =
-  | "essay"
-  | "email"
-  | "cover letter"
-  | "writing assignment"
-  | "journal"
-  | "other";
+export const GENRES = [
+  "essay",
+  "email",
+  "cover letter",
+  "writing assignment",
+  "journal",
+  "other",
+] as const;
+
+export type Genre = (typeof GENRES)[number];
 
 export type SessionMode = "write" | "feedback" | "revise";
 
