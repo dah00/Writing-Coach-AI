@@ -1,14 +1,13 @@
 "use client";
 
-import type { Comment, CommentCategory, HintLevel } from "@/lib/types";
+import {
+  CATEGORIES,
+  type Comment,
+  type CommentCategory,
+  type HintLevel,
+} from "@/lib/types";
 
 // Comment pieces shared by feedback mode and revise mode.
-
-export const CATEGORY_ORDER: CommentCategory[] = [
-  "grammar",
-  "vocabulary",
-  "expression",
-];
 
 export const CATEGORY_LABEL: Record<CommentCategory, string> = {
   grammar: "Grammar",
@@ -54,7 +53,7 @@ export function CommentGroups({
   comments: Comment[];
   renderComment: (comment: Comment) => React.ReactNode;
 }) {
-  return CATEGORY_ORDER.map((category) => {
+  return CATEGORIES.map((category) => {
     const inCategory = comments.filter((c) => c.category === category);
     if (inCategory.length === 0) return null;
     return (

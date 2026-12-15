@@ -1,10 +1,15 @@
 import { countWords } from "@/lib/text";
-import type { Comment, Genre, Session, SessionStatus } from "@/lib/types";
+import type {
+  Comment,
+  Feedback,
+  Genre,
+  Session,
+  SessionStatus,
+} from "@/lib/types";
 import { mockCheckFix } from "@/lib/mock/feedback";
 import { mockSessions } from "@/lib/mock/sessions";
 
-// What one review returns: "What's working" plus the comments.
-export type Feedback = Pick<Session, "strength" | "comments">;
+export type { Feedback } from "@/lib/types";
 
 // The only door to data. Pages call these functions and never touch mock data.
 // In step 2 the inside of each function becomes a fetch() to an API route;
@@ -90,8 +95,8 @@ export async function requestFeedback(id: string): Promise<Feedback> {
     throw new Error(body.error ?? `Feedback failed (${res.status})`);
   }
 
-  // Our own route built this with mockReview, so we trust its shape here.
-  // Step 3: the route validates the AI's answer with Zod before sending it.
+  // The route validated the AI's answer with Zod and built this Feedback itself,
+  // so we trust its shape here.
   const feedback = (await res.json()) as Feedback;
 
   // Still the browser's mock "database" until step 5.

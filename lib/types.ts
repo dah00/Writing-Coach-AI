@@ -18,7 +18,11 @@ export type SessionMode = "write" | "feedback" | "revise";
 
 export type SessionStatus = "in progress" | "reviewed" | "finished";
 
-export type CommentCategory = "grammar" | "vocabulary" | "expression";
+// One list for the type, the Zod schema of the AI's answer, and the UI.
+// The order is also the order of the sections in the feedback panel.
+export const CATEGORIES = ["grammar", "vocabulary", "expression"] as const;
+
+export type CommentCategory = (typeof CATEGORIES)[number];
 
 export type CommentStatus =
   | "open" // not touched yet
@@ -52,3 +56,7 @@ export interface Comment {
   status: CommentStatus;
   reason?: string; // set by "Check my fixes": why it's resolved or still open
 }
+
+// What one review returns: "What's working" plus the comments.
+// Shared by the API route (builds it) and lib/api.ts (receives it).
+export type Feedback = Pick<Session, "strength" | "comments">;
